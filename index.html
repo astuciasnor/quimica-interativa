@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Química Interativa · Simulações</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+  .wrap{max-width:680px;margin:0 auto;padding:34px 18px 60px}
+  .eyebrow{font-size:12px;letter-spacing:4px;color:var(--teal);text-transform:uppercase;font-weight:700;text-align:center}
+  h1{font-size:clamp(28px,7vw,38px);font-weight:800;text-align:center;margin:8px 0 4px;line-height:1.1}
+  .sub{text-align:center;color:var(--muted);font-size:15px;margin:0 auto 30px;max-width:460px;line-height:1.5}
+  .grid{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:560px){.grid{grid-template-columns:1fr 1fr}}
+  .tile{
+    display:block;text-decoration:none;color:inherit;
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:20px;transition:transform .15s, border-color .15s, box-shadow .15s;
+    position:relative;overflow:hidden;
+  }
+  .tile:hover{transform:translateY(-3px);border-color:var(--teal);box-shadow:0 16px 40px rgba(0,0,0,.4)}
+  .tile .emoji{font-size:34px;display:block;margin-bottom:10px}
+  .tile h2{font-size:18px;font-weight:700;margin:0 0 6px;line-height:1.2}
+  .tile p{font-size:13.5px;color:var(--muted);margin:0 0 14px;line-height:1.5}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:11px;background:rgba(45,212,191,.14);color:var(--teal);padding:4px 9px;border-radius:99px;font-weight:600}
+  .go{position:absolute;top:18px;right:18px;color:var(--muted);font-size:20px;transition:color .15s}
+  .tile:hover .go{color:var(--teal)}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px;line-height:1.6}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">FEPESCA · UFPA Bragança</div>
+    <h1>Química Interativa</h1>
+    <p class="sub">Simulações para treino e estudo. Abra qualquer uma no celular — toque, mexa nos controles e aprenda fazendo.</p>
+    <div class="grid" id="grid"></div>
+    <footer>
+      Feito para a turma de Engenharia de Pesca · funciona offline depois de aberto<br>
+      Toque em qualquer simulação para começar
+    </footer>
+  </div>
+
+  <script src="assets/apps.js"></script>
+  <script>
+    const grid = document.getElementById('grid');
+    (window.SIMULACOES || []).forEach(s => {
+      const a = document.createElement('a');
+      a.className = 'tile pop';
+      a.href = `apps/${s.slug}/`;
+      a.innerHTML = `
+        <span class="go">→</span>
+        <span class="emoji">${s.emoji}</span>
+        <h2>${s.titulo}</h2>
+        <p>${s.descricao}</p>
+        <div class="tags">${s.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      `;
+      grid.appendChild(a);
+    });
+  </script>
+</body>
+</html>

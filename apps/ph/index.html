@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pH, pOH e Escala Logarítmica</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/theme.css">
+<style>
+  .wrap{max-width:560px;margin:0 auto;padding:8px 18px 60px}
+  h1{font-size:26px;font-weight:800;text-align:center;margin:6px 0 0}
+  .eyebrow{font-size:12px;letter-spacing:4px;color:var(--teal);text-transform:uppercase;font-weight:700;text-align:center}
+  .scale{height:46px;border-radius:12px;margin:6px 0 4px;background:linear-gradient(90deg,#dc2626,#f97316,#eab308,#22c55e,#0ea5e9,#3b82f6,#7c3aed);position:relative}
+  .marker{position:absolute;top:-6px;width:4px;height:58px;background:#fff;border-radius:2px;box-shadow:0 0 10px rgba(0,0,0,.6);transition:left .15s}
+  .scale-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:20px}
+  .phbig{text-align:center;margin:18px 0}
+  .phval{font-size:clamp(48px,16vw,80px);font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1}
+  .phtag{font-size:18px;font-weight:700;margin-top:4px}
+  .srow{margin:18px 0}
+  .slabel{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .slabel span:first-child{font-size:12.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .sval{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:var(--teal)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  .stat{background:#0e1116;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .stat .l{font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .stat .v{font-size:17px;font-weight:700;font-family:'JetBrains Mono',monospace;margin-top:4px}
+  .examples{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:16px}
+  .ex{font-size:12px;background:rgba(45,212,191,.1);color:var(--teal);border:none;padding:7px 12px;border-radius:99px;cursor:pointer;font-weight:600}
+  .note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px;line-height:1.6}
+</style>
+</head>
+<body>
+  <div class="topbar"><a class="back" href="../../">← Todas as simulações</a></div>
+  <div class="wrap">
+    <div class="eyebrow">Ácido–Base · Logaritmo</div>
+    <h1>pH, pOH e Escala Logarítmica</h1>
+
+    <div class="card">
+      <div class="phbig">
+        <div class="phval" id="phval">7.0</div>
+        <div class="phtag" id="phtag">Neutro</div>
+      </div>
+
+      <div class="scale"><div class="marker" id="marker"></div></div>
+      <div class="scale-labels"><span>0 ácido</span><span>7 neutro</span><span>14 básico</span></div>
+
+      <div class="srow">
+        <div class="slabel"><span>pH</span><span class="sval" id="vph">7.0</span></div>
+        <input type="range" id="ph" min="0" max="14" step="0.1" value="7" style="color:var(--teal)">
+      </div>
+
+      <div class="grid2">
+        <div class="stat"><div class="l">[H⁺]</div><div class="v" id="h"></div></div>
+        <div class="stat"><div class="l">pOH</div><div class="v" id="poh"></div></div>
+        <div class="stat"><div class="l">[OH⁻]</div><div class="v" id="oh"></div></div>
+        <div class="stat"><div class="l">pH + pOH</div><div class="v" id="sum">14</div></div>
+      </div>
+
+      <div class="examples" id="examples"></div>
+    </div>
+    <p class="note">Cada unidade de pH é uma potência de 10 em [H⁺]. Por isso pH 4 é dez vezes mais ácido que pH 5 — a escala é logarítmica, não linear.</p>
+  </div>
+
+<script>
+const els=id=>document.getElementById(id);
+function sci(n){ return n.toExponential(1).replace('e','×10^'); }
+function calc(){
+  const ph=parseFloat(els('ph').value);
+  const H=Math.pow(10,-ph);
+  const poh=14-ph;
+  const OH=Math.pow(10,-poh);
+
+  els('phval').textContent=ph.toFixed(1);
+  els('vph').textContent=ph.toFixed(1);
+  els('h').textContent=sci(H)+' M';
+  els('oh').textContent=sci(OH)+' M';
+  els('poh').textContent=poh.toFixed(1);
+  els('marker').style.left=`calc(${(ph/14)*100}% - 2px)`;
+
+  let tag,color;
+  if(ph<6.5){tag='Ácido';color='#f97316';}
+  else if(ph>7.5){tag='Básico';color='#3b82f6';}
+  else {tag='Neutro';color='#22c55e';}
+  els('phtag').textContent=tag;
+  els('phtag').style.color=color;
+  els('phval').style.color=color;
+}
+const EX=[['Suco de limão',2.2],['Café',5.0],['Água pura',7.0],['Água do mar',8.1],['Amônia',11.5]];
+const exBox=els('examples');
+EX.forEach(([nome,v])=>{
+  const b=document.createElement('button');
+  b.className='ex'; b.textContent=`${nome} (pH ${v})`;
+  b.onclick=()=>{ els('ph').value=v; calc(); };
+  exBox.appendChild(b);
+});
+els('ph').addEventListener('input',calc);
+calc();
+</script>
+</body>
+</html>

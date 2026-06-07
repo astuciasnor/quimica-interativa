@@ -1,0 +1,67 @@
+/* ============================================================
+   Química Interativa — tema compartilhado
+   Paleta navy / teal / amber · tipografia acessível
+   ============================================================ */
+:root{
+  --bg:#0e1116;
+  --panel:#161b22;
+  --ink:#e8eef4;
+  --muted:#7d8a99;
+  --teal:#2dd4bf;
+  --amber:#fbbf24;
+  --navy:#1e3a8a;
+  --red:#fb7185;
+  --green:#34d399;
+  --line:#252c36;
+  --radius:18px;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 600px at 80% -10%, #16223b 0%, var(--bg) 55%);
+  color:var(--ink);
+  font-family:'Outfit',system-ui,sans-serif;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* Cabeçalho de página de app */
+.topbar{
+  display:flex;align-items:center;gap:12px;
+  padding:16px 18px;max-width:600px;margin:0 auto;
+}
+.back{
+  color:var(--teal);text-decoration:none;font-weight:700;font-size:15px;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.back:hover{opacity:.8}
+
+/* Sliders padronizados */
+input[type=range]{
+  width:100%;height:8px;appearance:none;-webkit-appearance:none;
+  border-radius:99px;outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;
+  background:#fff;border:4px solid currentColor;cursor:pointer;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);transition:transform .12s;
+}
+input[type=range]::-webkit-slider-thumb:active{transform:scale(1.25)}
+input[type=range]::-moz-range-thumb{
+  width:26px;height:26px;border-radius:50%;background:#fff;
+  border:4px solid currentColor;cursor:pointer;
+}
+
+.card{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);padding:24px 22px;
+}
+
+button{font-family:inherit}
+
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .35s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes celebrate{0%{transform:scale(.7) rotate(-4deg);opacity:0}60%{transform:scale(1.08) rotate(2deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+.celebrate{animation:celebrate .6s cubic-bezier(.2,1.5,.4,1) both}

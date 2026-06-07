@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algarismos Significativos & Notação Científica</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/theme.css">
+<style>
+  .wrap{max-width:560px;margin:0 auto;padding:8px 18px 60px}
+  h1{font-size:26px;font-weight:800;text-align:center;margin:6px 0 0;line-height:1.12}
+  .eyebrow{font-size:12px;letter-spacing:4px;color:var(--teal);text-transform:uppercase;font-weight:700;text-align:center}
+  .modes{display:flex;gap:6px;background:var(--panel);padding:6px;border-radius:14px;margin:22px 0}
+  .modes button{flex:1;padding:12px 0;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:14.5px;color:var(--muted);background:transparent;transition:all .2s}
+  .modes button.active{color:var(--bg);background:linear-gradient(135deg,var(--teal),#5eead4)}
+  .display{text-align:center;margin-bottom:22px;box-shadow:0 20px 50px rgba(0,0,0,.35);transition:border .25s,box-shadow .25s}
+  .num{font-size:clamp(28px,8.5vw,44px);font-weight:700}
+  .sig{color:var(--amber);text-shadow:0 0 18px rgba(251,191,36,.35)}
+  .expanded{margin-top:16px;font-size:clamp(18px,5.5vw,28px)}
+  .chips{margin-top:16px;display:inline-flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .chip{padding:6px 14px;border-radius:99px;font-weight:700;font-size:14px}
+  .chip.a{background:rgba(251,191,36,.13);color:var(--amber)}
+  .chip.t{background:rgba(45,212,191,.13);color:var(--teal)}
+  .slabel{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .slabel span:first-child{font-size:12.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .sval{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700}
+  .srow{margin-bottom:24px}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .goal{background:rgba(30,58,138,.2);border:1px dashed rgba(45,212,191,.4);border-radius:18px;padding:16px 20px;text-align:center;margin-bottom:16px}
+  .goal .lbl{font-size:11.5px;letter-spacing:2px;color:var(--teal);text-transform:uppercase;font-weight:700;margin-bottom:8px}
+  .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .opts button{padding:16px 0;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font-size:22px;font-weight:700;cursor:pointer;font-family:'JetBrains Mono',monospace}
+  .badges{display:flex;justify-content:space-between;margin-bottom:18px}
+  .badge{background:rgba(255,255,255,.04);border-radius:12px;padding:8px 16px;text-align:center}
+  .badge .bl{font-size:11px;color:var(--muted);letter-spacing:1px}
+  .badge .bv{font-size:20px;font-weight:800;font-family:'JetBrains Mono',monospace}
+  .primary{width:100%;margin-top:18px;padding:16px 0;border-radius:12px;border:none;cursor:pointer;font-weight:800;font-size:16px;color:var(--bg)}
+  .win{background:linear-gradient(135deg,var(--green),var(--teal));border-radius:20px;padding:26px 22px;text-align:center;margin-bottom:22px;color:var(--bg);box-shadow:0 20px 50px rgba(52,211,153,.27)}
+  .note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px;line-height:1.6}
+  .cue-ok{color:var(--green);font-weight:800}
+  .cue-arrow{color:var(--muted);font-weight:700}
+</style>
+</head>
+<body>
+  <div class="topbar"><a class="back" href="../../">← Todas as simulações</a></div>
+  <div class="wrap">
+    <div class="eyebrow">Ciências · Treino</div>
+    <h1>Algarismos Significativos <span style="color:var(--amber)">&</span> Notação Científica</h1>
+
+    <div class="modes" id="modes">
+      <button data-mode="explorar" class="active">Explorar</button>
+      <button data-mode="treinar">Treinar</button>
+      <button data-mode="construir">Construir</button>
+    </div>
+
+    <div id="goalBox"></div>
+    <div class="card display" id="display"></div>
+    <div id="winBox"></div>
+    <div id="panel"></div>
+    <p class="note" id="note"></p>
+  </div>
+
+<script>
+const C = { teal:'#2dd4bf', amber:'#fbbf24', red:'#fb7185', green:'#34d399', muted:'#7d8a99', line:'#252c36', bg:'#0e1116' };
+
+let state = {
+  mode:'explorar',
+  intDigit:4, decimals:[2,0,7], decCount:3, exp:5,
+  sigChoice:null, score:0, streak:0, feedback:null,
+  goal:null, built:0, win:false,
+};
+
+function buildMantissa(i,dec){ return dec.length ? `${i}.${dec.join('')}` : `${i}`; }
+function countSig(m){ return m.replace('.','').replace(/^0+/,'').length || 1; }
+function expand(m,e){
+  const n = Number(m)*Math.pow(10,e);
+  if(!isFinite(n)) return '—';
+  if(Math.abs(e)<=6) return n.toLocaleString('pt-BR',{maximumFractionDigits:12});
+  return n.toExponential();
+}
+function syncDecimals(){
+  const n=state.decCount, d=state.decimals;
+  if(n===d.length) return;
+  state.decimals = n>d.length ? [...d,...Array(n-d.length).fill(0)] : d.slice(0,n);
+}
+function highlighted(i,dec,e){
+  const digits = buildMantissa(i,dec).replace('.','');
+  let html='';
+  digits.split('').forEach((d,idx)=>{
+    html += `<span class="sig">${d}${idx===0&&dec.length>0?'<span style="color:'+C.muted+'">,</span>':''}</span>`;
+  });
+  html += ` <span style="color:${C.teal}">× 10</span><sup style="color:${C.teal};font-size:.55em">${e}</sup>`;
+  return `<span class="mono">${html}</span>`;
+}
+function cue(cur,tgt){
+  if(state.mode!=='construir'||!state.goal||tgt===undefined) return '';
+  if(cur===tgt) return ' <span class="cue-ok">✓</span>';
+  return ` <span class="cue-arrow">${cur<tgt?'↑':'↓'}</span>`;
+}
+function matchesGoal(){
+  const g=state.goal; if(!g) return false;
+  return state.intDigit===g.intDigit &&
+    state.decimals.length===g.decimals.length &&
+    state.decimals.every((d,i)=>d===g.decimals[i]) &&
+    state.exp===g.exp;
+}
+
+function slider(label,val,min,max,accent,fmt,hint){
+  const pct=((val-min)/(max-min))*100;
+  const disp=fmt?fmt(val):val;
+  return `<div class="srow">
+    <div class="slabel"><span>${label}</span><span class="sval" style="color:${accent}">${disp}</span></div>
+    <input type="range" min="${min}" max="${max}" step="1" value="${val}"
+      style="color:${accent};background:linear-gradient(90deg,${accent} 0%,${accent} ${pct}%,${C.line} ${pct}%,${C.line} 100%)"
+      data-key="__SKEY__">
+    ${hint?`<div class="hint">${hint}</div>`:''}
+  </div>`;
+}
+
+function newTrain(){
+  state.intDigit=1+Math.floor(Math.random()*9);
+  const len=2+Math.floor(Math.random()*4);
+  state.decCount=len;
+  state.decimals=Array.from({length:len},()=>Math.floor(Math.random()*10));
+  state.exp=-9+Math.floor(Math.random()*19);
+  state.feedback=null; state.sigChoice=null;
+}
+function newGoal(){
+  const len=2+Math.floor(Math.random()*3);
+  state.goal={
+    intDigit:1+Math.floor(Math.random()*9),
+    decimals:Array.from({length:len},()=>Math.floor(Math.random()*10)),
+    exp:-6+Math.floor(Math.random()*13),
+  };
+  state.intDigit=1; state.decCount=0; state.decimals=[]; state.exp=0;
+  state.feedback=null; state.win=false;
+}
+
+function render(){
+  syncDecimals();
+  const m=buildMantissa(state.intDigit,state.decimals);
+  const sig=countSig(m), exp=expand(m,state.exp);
+  const match=matchesGoal();
+
+  // modos
+  document.querySelectorAll('#modes button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.mode===state.mode);
+  });
+
+  // alvo
+  const goalBox=document.getElementById('goalBox');
+  if(state.mode==='construir'&&state.goal){
+    const g=state.goal;
+    goalBox.innerHTML=`<div class="goal">
+      <div class="lbl">🎯 Construa este número</div>
+      <div style="font-size:clamp(24px,7vw,34px);font-weight:700">${highlighted(g.intDigit,g.decimals,g.exp)}</div>
+      <div style="font-size:14px;color:${C.muted};margin-top:8px" class="mono">= ${expand(buildMantissa(g.intDigit,g.decimals),g.exp)}</div>
+    </div>`;
+  } else goalBox.innerHTML='';
+
+  // display
+  const disp=document.getElementById('display');
+  disp.style.borderColor = match?C.green:C.line;
+  disp.style.boxShadow = match?`0 0 40px ${C.green}55`:'0 20px 50px rgba(0,0,0,.35)';
+  disp.className='card display pop';
+  disp.innerHTML=`
+    ${state.mode==='construir'?`<div style="font-size:11px;letter-spacing:2px;color:${C.muted};text-transform:uppercase;margin-bottom:10px">Seu número</div>`:''}
+    <div class="num">${highlighted(state.intDigit,state.decimals,state.exp)}</div>
+    <div class="expanded mono">= ${exp}</div>
+    <div class="chips">
+      <span class="chip a">${sig} alg. significativos</span>
+      <span class="chip t">ordem 10<sup>${state.exp}</sup></span>
+    </div>`;
+
+  // win
+  const winBox=document.getElementById('winBox');
+  if(state.mode==='construir'&&state.win){
+    winBox.innerHTML=`<div class="win celebrate">
+      <div style="font-size:40px">🎉</div>
+      <div style="font-size:24px;font-weight:800;margin:4px 0">Parabéns! Número construído!</div>
+      <div style="font-size:15px;font-weight:600;opacity:.85">Mantissa, casas decimais e expoente — tudo certo. Total: ${state.built} 🏆</div>
+      <button class="primary" style="margin-top:16px;width:auto;padding:14px 28px;color:${C.green};background:${C.bg}" id="nextGoal">Próximo desafio →</button>
+    </div>`;
+  } else winBox.innerHTML='';
+
+  // painel
+  const panel=document.getElementById('panel');
+  if(state.mode==='explorar'||state.mode==='construir'){
+    const g=state.goal;
+    let html='<div class="card">';
+    html+=slider('Dígito principal'+cue(state.intDigit,g?.intDigit), state.intDigit,1,9,C.amber).replace('__SKEY__','intDigit');
+    html+=slider('Casas decimais'+cue(state.decimals.length,g?.decimals.length), state.decCount,0,6,C.green,null,'Quantos dígitos seguem a vírgula').replace('__SKEY__','decCount');
+    state.decimals.forEach((d,i)=>{
+      html+=slider(`Casa decimal ${i+1}`+cue(d,g?.decimals[i]), d,0,9,C.amber).replace('__SKEY__','dec'+i);
+    });
+    html+=slider('Expoente da base 10'+cue(state.exp,g?.exp), state.exp,-9,9,C.teal,v=>`10^${v}`,'Move a vírgula sem mudar os algarismos significativos').replace('__SKEY__','exp');
+    if(state.mode==='construir'&&!state.win){
+      html+=`<button class="primary" style="background:rgba(125,138,153,.15);color:${C.muted};border:1px solid rgba(125,138,153,.4)" id="newGoal">Sortear outro alvo</button>`;
+    }
+    html+='</div>';
+    panel.innerHTML=html;
+  } else if(state.mode==='treinar'){
+    const fb=state.feedback;
+    let opts='';
+    [1,2,3,4,5,6,7].forEach(n=>{
+      const chosen=state.sigChoice===n, correct=fb&&n===sig;
+      const border=correct?C.teal:chosen?C.red:C.line;
+      const bg=correct?'rgba(45,212,191,.13)':chosen?'rgba(251,113,133,.13)':'transparent';
+      opts+=`<button data-sig="${n}" ${fb?'disabled':''} style="border-color:${border};background:${bg}">${n}</button>`;
+    });
+    panel.innerHTML=`<div class="card">
+      <div class="badges">
+        <div class="badge"><div class="bl">PONTOS</div><div class="bv" style="color:${C.amber}">${state.score}</div></div>
+        <div class="badge"><div class="bl">SEQUÊNCIA</div><div class="bv" style="color:${C.teal}">🔥 ${state.streak}</div></div>
+      </div>
+      <p style="font-size:17px;font-weight:600;margin:0 0 16px">Quantos algarismos significativos tem o número acima?</p>
+      <div class="opts">${opts}</div>
+      ${fb?`<div class="pop" style="margin-top:18px;text-align:center;padding:14px;border-radius:12px;font-weight:700;color:${fb.ok?C.teal:C.red};background:${fb.ok?'rgba(45,212,191,.1)':'rgba(251,113,133,.1)'}">${fb.ok?'✓ ':'✗ '}${fb.msg}</div>`:''}
+      <button class="primary" id="newTrain" style="background:linear-gradient(135deg,${C.amber},#fcd34d)">Novo número →</button>
+    </div>`;
+  }
+
+  // nota
+  document.getElementById('note').textContent = state.mode==='construir'
+    ? 'As setas ↑ ↓ ao lado de cada slider indicam o caminho até o alvo; o ✓ aparece quando o valor já está certo.'
+    : 'Em amarelo, os algarismos significativos. O slider do expoente desloca a vírgula sem mudar a quantidade de algarismos significativos.';
+
+  bind();
+}
+
+function bind(){
+  document.querySelectorAll('input[type=range]').forEach(inp=>{
+    inp.oninput=e=>{
+      const k=inp.dataset.key, v=Number(e.target.value);
+      if(k==='intDigit') state.intDigit=v;
+      else if(k==='decCount') state.decCount=v;
+      else if(k==='exp') state.exp=v;
+      else if(k.startsWith('dec')) state.decimals[Number(k.slice(3))]=v;
+      if(state.mode==='construir'&&matchesGoal()&&!state.win){ state.built++; state.win=true; }
+      render();
+    };
+  });
+  document.querySelectorAll('[data-sig]').forEach(b=>{
+    b.onclick=()=>{
+      const n=Number(b.dataset.sig);
+      const sig=countSig(buildMantissa(state.intDigit,state.decimals));
+      state.sigChoice=n;
+      if(n===sig){ const pts=10+state.streak*2; state.score+=pts; state.streak++; state.feedback={ok:true,msg:`Correto! +${pts} pontos`}; }
+      else { state.streak=0; state.feedback={ok:false,msg:`Eram ${sig} algarismos significativos`}; }
+      render();
+    };
+  });
+  const nt=document.getElementById('newTrain'); if(nt) nt.onclick=()=>{newTrain();render();};
+  const ng=document.getElementById('newGoal'); if(ng) ng.onclick=()=>{newGoal();render();};
+  const ngo=document.getElementById('nextGoal'); if(ngo) ngo.onclick=()=>{newGoal();render();};
+}
+
+document.querySelectorAll('#modes button').forEach(b=>{
+  b.onclick=()=>{
+    state.mode=b.dataset.mode;
+    if(state.mode==='treinar'){ state.feedback=null; }
+    if(state.mode==='construir'){ newGoal(); }
+    render();
+  };
+});
+
+render();
+</script>
+</body>
+</html>
